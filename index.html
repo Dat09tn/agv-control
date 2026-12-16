@@ -133,6 +133,32 @@
     background: #00838f !important; border-color: #26c6da !important; color: #fff !important;
     box-shadow: 0 0 8px rgba(0, 188, 212, 0.4);
   }
+  .in-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+    gap: 8px;
+  }
+  .in-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #181a1f; border: 1px solid #303440; border-radius: 6px; padding: 7px 10px;
+    transition: all 0.15s ease;
+  }
+  .in-card.trig {
+    background: #3d1818; border-color: #ef5350;
+  }
+  .in-card.trig .led-dot {
+    background: #ff5252; border-color: #ffcdd2;
+    box-shadow: 0 0 10px #ff5252, 0 0 4px #fff;
+  }
+  .in-card.ok .led-dot {
+    background: #2e7d32; border-color: #66bb6a;
+  }
+  .in-lvl {
+    font-family: Consolas, monospace; font-size: 11px; font-weight: bold;
+    padding: 2px 6px; border-radius: 4px; background: #262a33; color: #b0bec5;
+    white-space: nowrap;
+  }
+  .in-card.trig .in-lvl { background: #b71c1c; color: #fff; }
 </style>
 </head>
 <body>
@@ -351,6 +377,84 @@
         <button class="sw-btn" style="background:#4527a0;" onclick="cmd('phat toggle')">
           🔄 Đảo
         </button>
+      </div>
+    </fieldset>
+
+    <!-- KHỐI 5: KIỂM TRA TÍN HIỆU INPUT CẢM BIẾN (LIDAR & VA CHẠM) -->
+    <fieldset>
+      <legend>🛡️ TÍN HIỆU INPUT CẢM BIẾN (Lidar &amp; Va Chạm - 5Hz)</legend>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div>
+          Trạng thái chung: <span id="vc_summary_badge" class="badge">CHƯA CÓ DỮ LIỆU</span>
+        </div>
+        <button style="padding:4px 10px; font-size:12px;" onclick="cmd('cbvc')">🔄 Đọc ngay</button>
+      </div>
+      <div class="in-grid">
+        <div id="card_cbvc1" class="in-card">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="led-dot" style="width:14px; height:14px; border-radius:50%; flex-shrink:0;"></div>
+            <div>
+              <div style="font-size:12.5px; font-weight:bold; color:#fff;">CBVC1 (Pin 3)</div>
+              <div style="font-size:11px; color:#90a4ae;">Lidar trước Out 1 - Dừng</div>
+            </div>
+          </div>
+          <span id="lvl_cbvc1" class="in-lvl">--</span>
+        </div>
+
+        <div id="card_cbvc2" class="in-card">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="led-dot" style="width:14px; height:14px; border-radius:50%; flex-shrink:0;"></div>
+            <div>
+              <div style="font-size:12.5px; font-weight:bold; color:#fff;">CBVC2 (Pin 6)</div>
+              <div style="font-size:11px; color:#90a4ae;">Lidar trước Out 2 - Giảm tốc</div>
+            </div>
+          </div>
+          <span id="lvl_cbvc2" class="in-lvl">--</span>
+        </div>
+
+        <div id="card_cbvc3" class="in-card">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="led-dot" style="width:14px; height:14px; border-radius:50%; flex-shrink:0;"></div>
+            <div>
+              <div style="font-size:12.5px; font-weight:bold; color:#fff;">CBVC3 (Pin 7)</div>
+              <div style="font-size:11px; color:#90a4ae;">Lidar sau Out 1 - Giảm tốc trước</div>
+            </div>
+          </div>
+          <span id="lvl_cbvc3" class="in-lvl">--</span>
+        </div>
+
+        <div id="card_cbvc4" class="in-card">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="led-dot" style="width:14px; height:14px; border-radius:50%; flex-shrink:0;"></div>
+            <div>
+              <div style="font-size:12.5px; font-weight:bold; color:#fff;">CBVC4 (Pin 8)</div>
+              <div style="font-size:11px; color:#90a4ae;">Lidar sau Out 2 - Giảm tốc sau</div>
+            </div>
+          </div>
+          <span id="lvl_cbvc4" class="in-lvl">--</span>
+        </div>
+
+        <div id="card_cbvc5" class="in-card">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="led-dot" style="width:14px; height:14px; border-radius:50%; flex-shrink:0;"></div>
+            <div>
+              <div style="font-size:12.5px; font-weight:bold; color:#fff;">CBVC5 (Pin 49)</div>
+              <div style="font-size:11px; color:#90a4ae;">Lidar trước Out 3 - Quay về</div>
+            </div>
+          </div>
+          <span id="lvl_cbvc5" class="in-lvl">--</span>
+        </div>
+
+        <div id="card_vacham" class="in-card">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="led-dot" style="width:14px; height:14px; border-radius:50%; flex-shrink:0;"></div>
+            <div>
+              <div style="font-size:12.5px; font-weight:bold; color:#fff;">CB_VACHAM (Pin 9)</div>
+              <div style="font-size:11px; color:#90a4ae;">Va chạm trước/sau (Active LOW)</div>
+            </div>
+          </div>
+          <span id="lvl_vacham" class="in-lvl">--</span>
+        </div>
       </div>
     </fieldset>
   </div>
@@ -639,6 +743,7 @@ function parseTelemetry(s) {
   const dir = getVal('DIR');
   const mus = getVal('MUS');
   const cbp = getVal('CBP');
+  const vc = getVal('VC');
 
   // 1. Cập nhật 16 LED cảm biến dò line
   if (bits && bits.length >= 16) {
@@ -740,6 +845,41 @@ function parseTelemetry(s) {
   if (cbp === '1' || cbp === '0') {
     updatePhatUi(cbp === '1');
   }
+
+  // 6. Tín hiệu input CBVC1..5 & CB_VACHAM
+  if (vc && vc.length >= 6) {
+    updateInputsUi(vc);
+  }
+}
+
+function updateInputsUi(vc) {
+  const items = [
+    { card: 'card_cbvc1', lvl: 'lvl_cbvc1', activeVal: '1', activeTxt: 'VẬT CẢN (1)', idleTxt: '0 (LOW)' },
+    { card: 'card_cbvc2', lvl: 'lvl_cbvc2', activeVal: '1', activeTxt: 'VẬT CẢN (1)', idleTxt: '0 (LOW)' },
+    { card: 'card_cbvc3', lvl: 'lvl_cbvc3', activeVal: '1', activeTxt: 'VẬT CẢN (1)', idleTxt: '0 (LOW)' },
+    { card: 'card_cbvc4', lvl: 'lvl_cbvc4', activeVal: '1', activeTxt: 'VẬT CẢN (1)', idleTxt: '0 (LOW)' },
+    { card: 'card_cbvc5', lvl: 'lvl_cbvc5', activeVal: '1', activeTxt: 'VẬT CẢN (1)', idleTxt: '0 (LOW)' },
+    { card: 'card_vacham', lvl: 'lvl_vacham', activeVal: '0', activeTxt: 'VA CHẠM (0)', idleTxt: '1 (HIGH)' }
+  ];
+  let anyTriggered = false;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const bit = vc[i];
+    const isTrig = (bit === it.activeVal);
+    if (isTrig) anyTriggered = true;
+    const card = $(it.card);
+    const lvl = $(it.lvl);
+    if (card) {
+      card.classList.toggle('trig', isTrig);
+      card.classList.toggle('ok', !isTrig);
+    }
+    if (lvl) lvl.textContent = isTrig ? it.activeTxt : it.idleTxt;
+  }
+  const sum = $('vc_summary_badge');
+  if (sum) {
+    sum.textContent = anyTriggered ? '⚠️ CÓ CẢM BIẾN KÍCH HOẠT' : 'BÌNH THƯỜNG ✔';
+    sum.className = anyTriggered ? 'badge alert' : 'badge active';
+  }
 }
 
 function updatePhatUi(isHigh) {
@@ -767,6 +907,10 @@ function log(s){
   if (s.startsWith('[PHAT]')) {
     if (s.includes('= HIGH')) updatePhatUi(true);
     else if (s.includes('= LOW')) updatePhatUi(false);
+  }
+  if (s.startsWith('[INPUT]')) {
+    const m = s.match(/VC=([01]{6})/);
+    if (m) updateInputsUi(m[1]);
   }
   // Bắt các thông báo trạng thái móc kéo trực tiếp từ Arduino
   if (s.startsWith('[HASP]')) {
