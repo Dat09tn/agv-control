@@ -330,6 +330,29 @@
         <span id="sensor_bits_hex">HEX: 0x0000 | DEC: 0</span>
       </div>
     </fieldset>
+
+    <!-- KHỐI 4: CẢM BIẾN PHÁT / TEST SẠC (cambienphat - Pin 34) -->
+    <fieldset>
+      <legend>🔋 TEST SẠC &amp; CẢM BIẾN PHÁT (cambienphat - Pin 34)</legend>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div id="led_phat" class="led-dot" style="width:18px; height:18px; border-radius:50%;"></div>
+          <span style="font-size:13px;">Ngõ ra <b>Pin 34</b>:</span>
+        </div>
+        <span id="phat_badge" class="badge">CHƯA RÕ</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btn_phat_on" class="sw-btn" style="flex:1; justify-content:center;" onclick="cmd('phat on')">
+          ⚡ BẬT Phát / Sạc (HIGH)
+        </button>
+        <button id="btn_phat_off" class="sw-btn" style="flex:1; justify-content:center; background:#37474f;" onclick="cmd('phat off')">
+          ⚪ TẮT Phát / Sạc (LOW)
+        </button>
+        <button class="sw-btn" style="background:#4527a0;" onclick="cmd('phat toggle')">
+          🔄 Đảo
+        </button>
+      </div>
+    </fieldset>
   </div>
 
 </div>
@@ -353,16 +376,53 @@ for (let i = 1; i <= 16; i++) {
   sensorLedBar.appendChild(cell);
 }
 
-// ================= KẾT NỐI TRỰC TIẾP (WEB SERIAL API) =================
+// ================= KẾT NỐI TRỰC TIẾP (WEB SERIAL API & ANDROID USB OTG) =================
 let directPort = null;
 let directReader = null;
 let writeQueue = Promise.resolve();
+const hasAndroidSerial = !!(window.AndroidSerial && window.AndroidSerial.isAvailable && window.AndroidSerial.isAvailable());
 
-if (window.location.protocol === 'file:') {
+if (hasAndroidSerial) {
+  setDirectStatus(false, 'Chưa kết nối (Sẵn sàng USB OTG Android)');
+  const mode2 = document.querySelector('details');
+  if (mode2) mode2.style.display = 'none';
+} else if (window.location.protocol === 'file:') {
   const warn = $('file_protocol_warning');
   if (warn) warn.style.display = 'block';
   setDirectStatus(false, 'Bị chặn bởi file:// (Xem hướng dẫn màu đỏ)');
 }
+
+window.onAndroidSerialLog = function(msg) {
+  if (msg) log(String(msg));
+};
+
+window.onAndroidSerialLine = function(line) {
+  const l = String(line || '').trim();
+  if (l) log(l);
+};
+
+window.onAndroidSerialConnected = function(baudRate, label) {
+  directPort = { isAndroid: true, writable: true };
+  setDirectStatus(true, `Đang kết nối USB OTG (${label || (baudRate + ' baud')})`);
+  log(`## [ANDROID USB OTG] Đã mở cổng USB thành công (${label || (baudRate + ' baud')})`);
+  setTimeout(() => {
+    sendAccel();
+    cmd('telem on', true);
+  }, 3500);
+};
+
+window.onAndroidSerialDisconnected = function(reason) {
+  directPort = null;
+  setDirectStatus(false, 'Chưa kết nối');
+  if (reason) log(`## [ANDROID USB OTG] ${reason}`);
+};
+
+window.onAndroidSerialError = function(errMsg) {
+  directPort = null;
+  setDirectStatus(false, 'Chưa kết nối');
+  log(`!! [ANDROID USB OTG] Lỗi: ${errMsg}`);
+  alert('Lỗi USB OTG:\n' + errMsg);
+};
 
 function setDirectStatus(connected, text) {
   const el = $('direct_st');
@@ -380,6 +440,22 @@ function setDirectStatus(connected, text) {
 async function toggleDirectSerial() {
   if (directPort) {
     await disconnectDirectSerial();
+    return;
+  }
+  if (hasAndroidSerial) {
+    try {
+      const baudRate = +$('direct_baud').value || 9600;
+      const res = window.AndroidSerial.connect(baudRate);
+      if (res === 'NO_DEVICE') {
+        setDirectStatus(false, 'Không tìm thấy thiết bị USB OTG');
+        alert('Không tìm thấy mạch USB OTG (CH340 / Arduino Mega2560).\n\nKiểm tra lại:\n1. Cáp USB OTG đã cắm chặt vào điện thoại và Arduino chưa?\n2. Cáp chuyển đổi có hỗ trợ OTG truyền dữ liệu không?');
+      } else if (res === 'PENDING_PERMISSION') {
+        setDirectStatus(false, 'Đang chờ cấp quyền USB OTG...');
+        log('## [ANDROID USB OTG] Hãy bấm OK trên hộp thoại xin quyền USB...');
+      }
+    } catch (err) {
+      log(`!! [ANDROID USB OTG] Lỗi gọi bridge: ${err.message}`);
+    }
     return;
   }
   if (!navigator.serial) {
@@ -412,6 +488,14 @@ async function toggleDirectSerial() {
 }
 
 async function disconnectDirectSerial() {
+  if (directPort && directPort.isAndroid && hasAndroidSerial) {
+    try {
+      window.AndroidSerial.disconnect();
+    } catch (e) {}
+    directPort = null;
+    setDirectStatus(false, 'Chưa kết nối');
+    return;
+  }
   // 1. Chờ các lệnh ghi đang xếp hàng hoàn thành
   try { await writeQueue; } catch (e) {}
 
@@ -469,6 +553,14 @@ async function readDirectLoop() {
 }
 
 async function writeDirectSerial(str) {
+  if (directPort && directPort.isAndroid && hasAndroidSerial) {
+    try {
+      return !!window.AndroidSerial.write(str);
+    } catch (err) {
+      log(`!! [ANDROID USB OTG] Lỗi gửi: ${err.message}`);
+      return false;
+    }
+  }
   if (!directPort || !directPort.writable) return false;
   writeQueue = writeQueue.then(async () => {
     try {
@@ -546,6 +638,7 @@ function parseTelemetry(s) {
   const hsec = getVal('HSEC');
   const dir = getVal('DIR');
   const mus = getVal('MUS');
+  const cbp = getVal('CBP');
 
   // 1. Cập nhật 16 LED cảm biến dò line
   if (bits && bits.length >= 16) {
@@ -642,12 +735,38 @@ function parseTelemetry(s) {
       musBadge.className = 'badge';
     }
   }
+
+  // 5. Chân cambienphat (Pin 34 - Test sạc)
+  if (cbp === '1' || cbp === '0') {
+    updatePhatUi(cbp === '1');
+  }
+}
+
+function updatePhatUi(isHigh) {
+  const badge = $('phat_badge');
+  const led = $('led_phat');
+  const btnOn = $('btn_phat_on');
+  const btnOff = $('btn_phat_off');
+  if (badge) {
+    badge.textContent = isHigh ? 'ĐANG BẬT (HIGH)' : 'ĐANG TẮT (LOW)';
+    badge.className = isHigh ? 'badge active' : 'badge';
+  }
+  if (led) {
+    if (isHigh) led.classList.add('active');
+    else led.classList.remove('active');
+  }
+  if (btnOn) btnOn.classList.toggle('active', isHigh);
+  if (btnOff) btnOff.classList.toggle('active', !isHigh);
 }
 
 function log(s){
   if (s.startsWith('[TELEM]')) {
     parseTelemetry(s);
     return;
+  }
+  if (s.startsWith('[PHAT]')) {
+    if (s.includes('= HIGH')) updatePhatUi(true);
+    else if (s.includes('= LOW')) updatePhatUi(false);
   }
   // Bắt các thông báo trạng thái móc kéo trực tiếp từ Arduino
   if (s.startsWith('[HASP]')) {
@@ -752,7 +871,15 @@ function openWs(){
     }
   };
 }
-openWs();
+if (!hasAndroidSerial) {
+  openWs();
+} else {
+  setTimeout(() => {
+    try {
+      if (window.AndroidSerial.diagnoseUsb) window.AndroidSerial.diagnoseUsb();
+    } catch (e) {}
+  }, 400);
+}
 
 // ================= TEST TỪNG ĐỘNG CƠ =================
 let keepAlive = null, lastMotor = null;
